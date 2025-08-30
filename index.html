@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>متتبع المصاريف المتطور</title>
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- iPhone PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="مصاريف">
+    <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgdmlld0JveD0iMCAwIDE4MCAxODAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiByeD0iMjAiIGZpbGw9IiMzNDk4ZGIiLz4KPHN2ZyB4PSI0NSIgeT0iNDUiIHdpZHRoPSI5MCIgaGVpZ2h0PSI5MCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CjxwYXRoIGQ9Im0xNSA1IDQgNHYyYTQgNCAwIDAgMS00IDRIOWE0IDQgMCAwIDEtNC00di0yeiIvPgo8cGF0aCBkPSJNOSA5aDZtLTMtM3Y2Ii8+Cjwvc3ZnPgo8L3N2Zz4K">
+    
+    <!-- Theme and Status Bar -->
+    <meta name="theme-color" content="#3498db">
+    <meta name="msapplication-navbutton-color" content="#3498db">
+    <style>
+        :root {
+            --background-color: #f8f9fa;
+            --card-background: #ffffff;
+            --text-color: #2c3e50;
+            --primary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --border-color: #ecf0f1;
+            --shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            -webkit-tap-highlight-color: transparent;
+            text-align: right; /* RTL support */
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+        .card {
+            background-color: var(--card-background);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .form-group {
+            display: flex;
+            margin-bottom: 15px;
+        }
+        .form-group input {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            background-color: #fafafa;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+            background-color: white;
+        }
+        .form-group button {
+            padding: 12px 20px;
+            border: none;
+            background: linear-gradient(135deg, var(--primary-color), #2980b9);
+            color: white;
+            border-radius: 8px;
+            margin-right: 10px;
+            margin-left: 0;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
+        }
+        .form-group button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.4);
+        }
+        .form-group button:active {
+            transform: translateY(0);
+        }
+        .expense-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border-color);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .expense-info {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            gap: 5px;
+        }
+        .expense-date {
+            font-size: 12px;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        .expense-item:last-child {
+            border-bottom: none;
+        }
+        .expense-item span {
+            flex-grow: 1; /* Allow name to take more space */
+            font-size: 16px;
+            word-break: break-word;
+        }
+        .expense-item input {
+            width: 120px;
+            flex-shrink: 0;
+            padding: 10px 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            text-align: left;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            background-color: #fafafa;
+        }
+        .expense-item input:focus {
+            outline: none;
+            border-color: var(--success-color);
+            box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.1);
+            background-color: white;
+        }
+        .delete-btn {
+            background: linear-gradient(135deg, var(--danger-color), #c0392b);
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 8px 10px;
+            border-radius: 6px;
+            line-height: 1;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 6px rgba(231, 76, 60, 0.3);
+        }
+        .delete-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 10px rgba(231, 76, 60, 0.4);
+        }
+        .total-card {
+            text-align: left; /* RTL support */
+            font-size: 20px;
+            font-weight: bold;
+            padding-top: 20px;
+        }
+        #total-expenses {
+            color: var(--primary-color);
+        }
+        .reset-button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--danger-color), #c0392b);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            margin-top: 25px;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(231, 76, 60, 0.3);
+        }
+        .reset-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+        .export-button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--success-color), #229954);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(39, 174, 96, 0.3);
+        }
+        .export-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>💰 متتبع المصاريف المتطور</h1>
+        <div class="subtitle">إدارة ذكية لمصاريفك الشهرية</div>
+        <div id="date-display" style="text-align: center; margin-bottom: 15px; color: #7f8c8d; font-weight: 600;"></div>
+        <div id="remaining-days" style="text-align: center; margin-bottom: 25px; padding: 10px; background: linear-gradient(135deg, #ff9800, #f57c00); color: white; border-radius: 8px; font-weight: 600; box-shadow: 0 2px 8px rgba(255, 152, 0, 0.3);"></div>
+
+        <div class="card">
+            <h3 style="margin-top: 0; color: var(--primary-color); display: flex; align-items: center; gap: 10px;">📊 إدارة الميزانية</h3>
+            <div style="text-align: center; margin-bottom: 15px;">
+                <button style="padding: 10px 20px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">شهري</button>
+            </div>
+            <div class="form-group">
+                <input type="number" id="budget-input" placeholder="أدخل الميزانية" style="flex-grow: 1;">
+                <button id="set-budget-btn">💾 حفظ</button>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 15px; font-weight: bold;">
+                <span>الميزانية: <span id="budget-amount">0.000 OMR</span></span>
+                <span>المتبقي: <span id="remaining-amount">0.000 OMR</span></span>
+            </div>
+            <div id="budget-progress" style="background-color: #e9ecef; border-radius: 10px; height: 15px; margin-top: 15px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);">
+                <div id="budget-progress-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--success-color), var(--primary-color)); transition: all 0.5s ease; border-radius: 10px;"></div>
+            </div>
+            <div id="progress-text" style="text-align: center; margin-top: 8px; font-size: 12px; color: #7f8c8d;">0% من الميزانية مُستخدمة</div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top: 0; color: var(--primary-color); display: flex; align-items: center; gap: 10px;">📝 إضافة فئة مصروف</h3>
+            <div class="form-group">
+                <input type="text" id="new-category-name" placeholder="اسم الفئة (مثال: طعام، مواصلات، ترفيه)">
+                <button id="add-category-btn">➕ إضافة</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top: 0; color: var(--primary-color); display: flex; align-items: center; gap: 10px;">💳 المصاريف الحالية</h3>
+            <div id="expense-list">
+                <!-- Expense items will be injected here by JavaScript -->
+            </div>
+        </div>
+
+        <div class="card total-card">
+            <h3 style="margin-top: 0; color: var(--success-color); display: flex; align-items: center; gap: 10px;">📈 إجمالي المصاريف</h3>
+            <div style="text-align: center; font-size: 24px; font-weight: 700; color: var(--primary-color);">
+                <span id="total-expenses">0.000 OMR</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 id="yearly-header" style="margin-top: 0; color: var(--primary-color); display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                📅 مصاريف السنة <span id="yearly-toggle" style="margin-right: auto; font-size: 18px;">▶</span>
+            </h3>
+            <div id="yearly-expenses-table" style="overflow-x: auto; display: none;">
+                <table style="width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px;">
+                    <thead>
+                        <tr style="background: linear-gradient(135deg, var(--primary-color), #2980b9); color: white;">
+                            <th style="padding: 10px; text-align: center; border: 1px solid #ddd;">الشهر</th>
+                            <th style="padding: 10px; text-align: center; border: 1px solid #ddd;">إجمالي المصاريف</th>
+                            <th style="padding: 10px; text-align: center; border: 1px solid #ddd;">الميزانية</th>
+                            <th style="padding: 10px; text-align: center; border: 1px solid #ddd;">المتبقي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="yearly-table-body">
+                        <!-- Monthly data will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <button class="export-button" id="export-csv-btn">📋 تصدير البيانات</button>
+        <button class="reset-button" id="reset-btn">🗑️ إعادة تعيين البيانات</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Element selectors
+            const newCategoryNameInput = document.getElementById('new-category-name');
+            const addCategoryBtn = document.getElementById('add-category-btn');
+            const expenseList = document.getElementById('expense-list');
+            const totalExpensesSpan = document.getElementById('total-expenses');
+            const resetBtn = document.getElementById('reset-btn');
+            const budgetInput = document.getElementById('budget-input');
+            const setBudgetBtn = document.getElementById('set-budget-btn');
+            const budgetAmountSpan = document.getElementById('budget-amount');
+            const remainingAmountSpan = document.getElementById('remaining-amount');
+            const dateDisplay = document.getElementById('date-display');
+            const remainingDaysDisplay = document.getElementById('remaining-days');
+            const exportCsvBtn = document.getElementById('export-csv-btn');
+            const progressText = document.getElementById('progress-text');
+            const yearlyTableBody = document.getElementById('yearly-table-body');
+
+            // Data from localStorage
+            let expenses = JSON.parse(localStorage.getItem('expenses')) || {};
+            let expenseDates = JSON.parse(localStorage.getItem('expenseDates')) || {};
+            let expenseNotes = JSON.parse(localStorage.getItem('expenseNotes')) || {};
+            let budget = parseFloat(localStorage.getItem('budget')) || 0;
+            let expenseHistory = JSON.parse(localStorage.getItem('expenseHistory')) || [];
+
+            const saveData = () => {
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+                localStorage.setItem('expenseDates', JSON.stringify(expenseDates));
+                localStorage.setItem('expenseNotes', JSON.stringify(expenseNotes));
+                localStorage.setItem('budget', budget);
+                localStorage.setItem('expenseHistory', JSON.stringify(expenseHistory));
+            };
+
+            const calculateTotals = () => {
+                const total = Object.values(expenses).reduce((sum, value) => sum + (parseFloat(value) || 0), 0);
+                const remaining = budget - total;
+                
+                totalExpensesSpan.textContent = `${total.toFixed(3)} OMR`;
+                budgetAmountSpan.textContent = `${budget.toFixed(3)} OMR`;
+                remainingAmountSpan.textContent = `${remaining.toFixed(3)} OMR`;
+                remainingAmountSpan.style.color = remaining < 0 ? 'var(--danger-color)' : 'var(--success-color)';
+
+                // Update progress bar
+                const progressBar = document.getElementById('budget-progress-bar');
+                let progress = 0;
+                if (budget > 0) {
+                    progress = (total / budget) * 100;
+                }
+                progressBar.style.width = `${Math.min(progress, 100)}%`;
+                
+                // Change gradient based on progress
+                if (progress > 100) {
+                    progressBar.style.background = 'linear-gradient(90deg, var(--danger-color), #c0392b)';
+                } else if (progress > 80) {
+                    progressBar.style.background = 'linear-gradient(90deg, var(--warning-color), var(--danger-color))';
+                } else {
+                    progressBar.style.background = 'linear-gradient(90deg, var(--success-color), var(--primary-color))';
+                }
+                
+                // Update progress text
+                const progressPercent = Math.round(progress);
+                progressText.textContent = `${progressPercent}% من الميزانية مُستخدمة`;
+                
+                if (progress > 100) {
+                    progressText.style.color = 'var(--danger-color)';
+                    progressText.textContent = `⚠️ تجاوزت الميزانية بـ ${(progress - 100).toFixed(1)}%`;
+                } else if (progress > 80) {
+                    progressText.style.color = 'var(--warning-color)';
+                } else {
+                    progressText.style.color = '#7f8c8d';
+                }
+            };
+
+            const calculateRemainingDays = () => {
+                const now = new Date();
+                const currentMonth = now.getMonth();
+                const currentYear = now.getFullYear();
+                const currentDay = now.getDate();
+                
+                let targetDate;
+                if (currentDay <= 23) {
+                    // Target is 23rd of current month
+                    targetDate = new Date(currentYear, currentMonth, 23);
+                } else {
+                    // Target is 23rd of next month
+                    targetDate = new Date(currentYear, currentMonth + 1, 23);
+                }
+                
+                const timeDiff = targetDate.getTime() - now.getTime();
+                const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+                
+                const monthName = targetDate.toLocaleDateString('ar-OM', { month: 'long' });
+                remainingDaysDisplay.textContent = `⏰ ${daysDiff} يوم متبقي حتى 23 ${monthName}`;
+            };
+
+            const updateYearlyExpenseTable = () => {
+                const monthNames = [
+                    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+                ];
+                
+                const currentYear = new Date().getFullYear();
+                const monthlyData = {};
+                
+                // Initialize all months with zero expenses
+                for (let i = 0; i < 12; i++) {
+                    monthlyData[i] = { expenses: 0, budget: budget };
+                }
+                
+                // Calculate expenses for each month based on expense dates
+                for (const category in expenses) {
+                    const amount = parseFloat(expenses[category]) || 0;
+                    const expenseDate = expenseDates[category];
+                    
+                    if (expenseDate && amount > 0) {
+                        const date = new Date(expenseDate);
+                        if (date.getFullYear() === currentYear) {
+                            const month = date.getMonth();
+                            monthlyData[month].expenses += amount;
+                        }
+                    }
+                }
+                
+                // Clear and populate table
+                yearlyTableBody.innerHTML = '';
+                
+                for (let i = 0; i < 12; i++) {
+                    const row = document.createElement('tr');
+                    const data = monthlyData[i];
+                    const remaining = data.budget - data.expenses;
+                    
+                    // Highlight current month
+                    const currentMonth = new Date().getMonth();
+                    if (i === currentMonth) {
+                        row.style.backgroundColor = '#e3f2fd';
+                        row.style.fontWeight = 'bold';
+                    }
+                    
+                    // Color coding for remaining amount
+                    let remainingColor = '#27ae60'; // Green
+                    if (remaining < 0) remainingColor = '#e74c3c'; // Red
+                    else if (remaining < data.budget * 0.2) remainingColor = '#f39c12'; // Orange
+                    
+                    row.innerHTML = `
+                        <td style="padding: 8px; text-align: center; border: 1px solid #ddd;">${monthNames[i]}</td>
+                        <td style="padding: 8px; text-align: center; border: 1px solid #ddd;">${data.expenses.toFixed(3)} OMR</td>
+                        <td style="padding: 8px; text-align: center; border: 1px solid #ddd;">${data.budget.toFixed(3)} OMR</td>
+                        <td style="padding: 8px; text-align: center; border: 1px solid #ddd; color: ${remainingColor}; font-weight: bold;">${remaining.toFixed(3)} OMR</td>
+                    `;
+                    
+                    yearlyTableBody.appendChild(row);
+                }
+            };
+
+            const toggleYearlyTable = () => {
+                const table = document.getElementById('yearly-expenses-table');
+                const toggle = document.getElementById('yearly-toggle');
+                
+                if (table.style.display === 'none' || table.style.display === '') {
+                    table.style.display = 'block';
+                    toggle.textContent = '▼';
+                } else {
+                    table.style.display = 'none';
+                    toggle.textContent = '▶';
+                }
+            };
+
+            const renderExpenses = () => {
+                expenseList.innerHTML = '';
+                if (Object.keys(expenses).length === 0) {
+                    expenseList.innerHTML = '<p style="text-align:center; color: #888;">لا توجد فئات مصاريف بعد. أضف واحدة أعلاه.</p>';
+                }
+                for (const category in expenses) {
+                    const value = expenses[category];
+                    const itemDiv = document.createElement('div');
+                    itemDiv.classList.add('expense-item');
+
+                    const expenseInfo = document.createElement('div');
+                    expenseInfo.classList.add('expense-info');
+                    
+                    const nameSpan = document.createElement('span');
+                    nameSpan.textContent = category;
+                    nameSpan.style.cursor = 'pointer';
+                    nameSpan.style.userSelect = 'none';
+                    nameSpan.style.padding = '5px';
+                    nameSpan.style.borderRadius = '4px';
+                    nameSpan.style.transition = 'background-color 0.2s ease';
+                    nameSpan.title = 'انقر مرتين لتعديل الاسم';
+                    
+                    const dateSpan = document.createElement('span');
+                    dateSpan.classList.add('expense-date');
+                    dateSpan.style.cursor = 'pointer';
+                    dateSpan.style.userSelect = 'none';
+                    dateSpan.style.padding = '3px 6px';
+                    dateSpan.style.borderRadius = '4px';
+                    dateSpan.style.transition = 'background-color 0.2s ease';
+                    dateSpan.title = 'انقر لتغيير التاريخ';
+                    const expenseDate = expenseDates[category] || new Date().toISOString();
+                    dateSpan.textContent = `📅 ${new Date(expenseDate).toLocaleDateString('ar-OM', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    })}`;
+
+                    const noteSpan = document.createElement('div');
+                    noteSpan.style.fontSize = '12px';
+                    noteSpan.style.color = '#666';
+                    noteSpan.style.marginTop = '5px';
+                    noteSpan.style.fontStyle = 'italic';
+                    const currentNote = expenseNotes[category] || '';
+                    noteSpan.textContent = currentNote ? `📝 ${currentNote}` : '📝 انقر لإضافة ملاحظة';
+                    noteSpan.style.cursor = 'pointer';
+                    noteSpan.style.padding = '3px 6px';
+                    noteSpan.style.borderRadius = '4px';
+                    noteSpan.style.transition = 'background-color 0.2s ease';
+                    noteSpan.title = 'انقر لتعديل الملاحظة';
+                    
+                    // Add hover effect for name span
+                    nameSpan.addEventListener('mouseenter', () => {
+                        nameSpan.style.backgroundColor = '#e3f2fd';
+                        nameSpan.style.border = '1px dashed #2196f3';
+                    });
+                    nameSpan.addEventListener('mouseleave', () => {
+                        nameSpan.style.backgroundColor = 'transparent';
+                        nameSpan.style.border = 'none';
+                    });
+
+                    // Add hover effect for date span
+                    dateSpan.addEventListener('mouseenter', () => {
+                        dateSpan.style.backgroundColor = '#fff3e0';
+                        dateSpan.style.border = '1px dashed #ff9800';
+                    });
+                    dateSpan.addEventListener('mouseleave', () => {
+                        dateSpan.style.backgroundColor = 'transparent';
+                        dateSpan.style.border = 'none';
+                    });
+
+                    // Add hover effect for note span
+                    noteSpan.addEventListener('mouseenter', () => {
+                        noteSpan.style.backgroundColor = '#f3e5f5';
+                        noteSpan.style.border = '1px dashed #9c27b0';
+                    });
+                    noteSpan.addEventListener('mouseleave', () => {
+                        noteSpan.style.backgroundColor = 'transparent';
+                        noteSpan.style.border = 'none';
+                    });
+
+                    // Add click event for date picker
+                    dateSpan.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        const currentDate = expenseDates[category] || new Date().toISOString();
+                        const dateObj = new Date(currentDate);
+                        
+                        // Format date for input (YYYY-MM-DDTHH:MM)
+                        const formattedDate = dateObj.toISOString().slice(0, 16);
+                        
+                        // Create a temporary input element for date-time picker
+                        const dateInput = document.createElement('input');
+                        dateInput.type = 'datetime-local';
+                        dateInput.value = formattedDate;
+                        dateInput.style.position = 'absolute';
+                        dateInput.style.left = '-9999px';
+                        document.body.appendChild(dateInput);
+                        
+                        // Show the date picker
+                        dateInput.focus();
+                        dateInput.showPicker();
+                        
+                        dateInput.addEventListener('change', () => {
+                            if (dateInput.value) {
+                                const newDate = new Date(dateInput.value).toISOString();
+                                expenseDates[category] = newDate;
+                                
+                                // Update the display
+                                dateSpan.textContent = `📅 ${new Date(newDate).toLocaleDateString('ar-OM', { 
+                                    year: 'numeric', 
+                                    month: 'short', 
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                })}`;
+                                
+                                // Add to history
+                                expenseHistory.push({
+                                    category: category,
+                                    amount: parseFloat(expenses[category]) || 0,
+                                    date: newDate,
+                                    action: 'date_changed'
+                                });
+                                
+                                saveData();
+                            }
+                            document.body.removeChild(dateInput);
+                        });
+                        
+                        dateInput.addEventListener('blur', () => {
+                            setTimeout(() => {
+                                if (document.body.contains(dateInput)) {
+                                    document.body.removeChild(dateInput);
+                                }
+                            }, 100);
+                        });
+                    });
+
+                    // Add click event for note editing
+                    noteSpan.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        const currentNote = expenseNotes[category] || '';
+                        const newNote = prompt('أدخل ملاحظة للمصروف:', currentNote);
+                        
+                        if (newNote !== null) {
+                            expenseNotes[category] = newNote.trim();
+                            noteSpan.textContent = newNote.trim() ? `📝 ${newNote.trim()}` : '📝 انقر لإضافة ملاحظة';
+                            
+                            // Add to history
+                            expenseHistory.push({
+                                category: category,
+                                note: newNote.trim(),
+                                date: new Date().toISOString(),
+                                action: 'note_updated'
+                            });
+                            
+                            saveData();
+                        }
+                    });
+                    
+                    // Add single click for testing
+                    nameSpan.addEventListener('click', (e) => {
+                        console.log('Single click detected on:', e.target.textContent);
+                    });
+
+                    const amountInput = document.createElement('input');
+                    amountInput.type = 'number';
+                    amountInput.placeholder = '0.00';
+                    amountInput.value = value;
+                    amountInput.dataset.category = category;
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.classList.add('delete-btn');
+                    deleteBtn.innerHTML = '🗑️';
+                    deleteBtn.dataset.category = category;
+
+                    amountInput.addEventListener('input', (e) => {
+                        const oldValue = expenses[e.target.dataset.category] || 0;
+                        const newValue = e.target.value;
+                        expenses[e.target.dataset.category] = newValue;
+                        
+                        // Update date when amount changes
+                        if (parseFloat(newValue) > 0) {
+                            expenseDates[e.target.dataset.category] = new Date().toISOString();
+                        }
+                        
+                        // Add to history if there's a significant change
+                        if (Math.abs(parseFloat(newValue) - parseFloat(oldValue)) > 0.001) {
+                            expenseHistory.push({
+                                category: e.target.dataset.category,
+                                oldAmount: parseFloat(oldValue) || 0,
+                                newAmount: parseFloat(newValue) || 0,
+                                date: new Date().toISOString(),
+                                action: 'updated'
+                            });
+                        }
+                        
+                        saveData();
+                        calculateTotals();
+                        updateYearlyExpenseTable();
+                        // Update only the date display for this specific item
+                        const currentDateSpan = e.target.parentElement.querySelector('.expense-date');
+                        if (currentDateSpan && parseFloat(newValue) > 0) {
+                            const updatedDate = new Date().toISOString();
+                            currentDateSpan.textContent = `📅 ${new Date(updatedDate).toLocaleDateString('ar-OM', { 
+                                year: 'numeric', 
+                                month: 'short', 
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            })}`;
+                        }
+                    });
+
+                    nameSpan.addEventListener('dblclick', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        const oldName = e.target.textContent;
+                        const newName = prompt('أدخل الاسم الجديد للفئة:', oldName);
+                        
+                        if (newName && newName.trim() !== '' && newName.trim() !== oldName) {
+                            const trimmedName = newName.trim();
+                            
+                            // Check if new name already exists
+                            if (expenses.hasOwnProperty(trimmedName)) {
+                                alert('اسم الفئة موجود بالفعل. اختر اسماً آخر.');
+                                return;
+                            }
+                            
+                            // Add to history
+                            expenseHistory.push({
+                                category: oldName,
+                                newCategory: trimmedName,
+                                amount: parseFloat(oldValue) || 0,
+                                date: new Date().toISOString(),
+                                action: 'renamed'
+                            });
+                            
+                            saveData();
+                            renderExpenses();
+                            updateYearlyExpenseTable();
+                        }
+                    });
+
+                    deleteBtn.addEventListener('click', (e) => {
+                        const catToDelete = e.target.dataset.category;
+                        if (confirm(`هل أنت متأكد من حذف فئة '${catToDelete}'؟`)) {
+                            // Add to history before deleting
+                            if (expenses[catToDelete] && parseFloat(expenses[catToDelete]) > 0) {
+                                expenseHistory.push({
+                                    category: catToDelete,
+                                    amount: parseFloat(expenses[catToDelete]),
+                                    date: new Date().toISOString(),
+                                    action: 'deleted'
+                                });
+                            }
+                            delete expenses[catToDelete];
+                            delete expenseDates[catToDelete];
+                            delete expenseNotes[catToDelete];
+                            saveData();
+                            renderExpenses();
+                            updateYearlyExpenseTable();
+                        }
+                    });
+
+                    expenseInfo.appendChild(nameSpan);
+                    expenseInfo.appendChild(dateSpan);
+                    expenseInfo.appendChild(noteSpan);
+                    
+                    itemDiv.appendChild(deleteBtn);
+                    itemDiv.appendChild(expenseInfo);
+                    itemDiv.appendChild(amountInput);
+                    expenseList.appendChild(itemDiv);
+                }
+                calculateTotals();
+            };
+
+            addCategoryBtn.addEventListener('click', () => {
+                const categoryName = newCategoryNameInput.value.trim();
+                if (categoryName && !expenses.hasOwnProperty(categoryName)) {
+                    expenses[categoryName] = '';
+                    expenseDates[categoryName] = new Date().toISOString();
+                    expenseNotes[categoryName] = '';
+                    newCategoryNameInput.value = '';
+                    
+                    // Add to history
+                    expenseHistory.push({
+                        category: categoryName,
+                        amount: 0,
+                        date: new Date().toISOString(),
+                        action: 'created'
+                    });
+                    
+                    saveData();
+                    renderExpenses();
+                    updateYearlyExpenseTable();
+                } else if (expenses.hasOwnProperty(categoryName)){
+                    alert('الفئة موجودة بالفعل.');
+                }
+            });
+
+            newCategoryNameInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    addCategoryBtn.click();
+                }
+            });
+
+            setBudgetBtn.addEventListener('click', () => {
+                const newBudget = parseFloat(budgetInput.value);
+                if (!isNaN(newBudget) && newBudget >= 0) {
+                    const oldBudget = budget;
+                    budget = newBudget;
+                    budgetInput.value = '';
+                    
+                    // Add to history
+                    expenseHistory.push({
+                        category: 'budget',
+                        oldAmount: oldBudget,
+                        newAmount: newBudget,
+                        date: new Date().toISOString(),
+                        action: 'budget_updated'
+                    });
+                    
+                    saveData();
+                    calculateTotals();
+                    updateYearlyExpenseTable();
+                }
+            });
+
+            resetBtn.addEventListener('click', () => {
+                if (confirm('هل أنت متأكد من رغبتك في إعادة تعيين كافة البيانات؟ لا يمكن التراجع عن هذا الإجراء.')) {
+                    // Add reset action to history before clearing
+                    expenseHistory.push({
+                        category: 'system',
+                        action: 'reset_all',
+                        date: new Date().toISOString(),
+                        data: { expenses: {...expenses}, budget: budget }
+                    });
+                    
+                    expenses = {};
+                    expenseDates = {};
+                    expenseNotes = {};
+                    budget = 0;
+                    saveData();
+                    renderExpenses();
+                    updateYearlyExpenseTable();
+                }
+            });
+
+            const displayDate = () => {
+                const today = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                dateDisplay.textContent = `📅 ${today.toLocaleDateString('ar-OM', options)}`;
+            };
+            
+            
+
+            const exportCsvData = () => {
+                // Create CSV content
+                let csvContent = '\uFEFF'; // BOM for UTF-8
+                
+                // Header for expenses
+                csvContent += 'نوع البيانات,الفئة,المبلغ,التاريخ,الملاحظات\n';
+                
+                // Add current expenses
+                for (const category in expenses) {
+                    const amount = expenses[category] || '0';
+                    const date = expenseDates[category] ? new Date(expenseDates[category]).toLocaleDateString('ar-OM') : '';
+                    const note = expenseNotes[category] || '';
+                    csvContent += `مصروف,"${category}","${amount} OMR","${date}","${note}"\n`;
+                }
+                
+                // Add budget info
+                csvContent += `ميزانية,"الميزانية الشهرية","${budget} OMR","${new Date().toLocaleDateString('ar-OM')}","الميزانية المحددة"\n`;
+                
+                // Add total
+                const total = Object.values(expenses).reduce((sum, value) => sum + (parseFloat(value) || 0), 0);
+                csvContent += `إجمالي,"إجمالي المصاريف","${total} OMR","${new Date().toLocaleDateString('ar-OM')}","مجموع كل المصاريف"\n`;
+                
+                // Add remaining budget
+                const remaining = budget - total;
+                csvContent += `متبقي,"المبلغ المتبقي","${remaining} OMR","${new Date().toLocaleDateString('ar-OM')}","${remaining < 0 ? 'تجاوز الميزانية' : 'متبقي من الميزانية'}"\n`;
+                
+                // Add separator for history
+                csvContent += '\n--- تاريخ المعاملات ---\n';
+                csvContent += 'التاريخ,النوع,الفئة,المبلغ القديم,المبلغ الجديد,الإجراء\n';
+                
+                // Add history
+                expenseHistory.forEach(entry => {
+                    const date = new Date(entry.date).toLocaleDateString('ar-OM');
+                    const action = entry.action === 'created' ? 'إنشاء' : 
+                                  entry.action === 'updated' ? 'تحديث' : 
+                                  entry.action === 'deleted' ? 'حذف' : 
+                                  entry.action === 'renamed' ? 'إعادة تسمية' : 
+                                  entry.action === 'budget_updated' ? 'تحديث الميزانية' : 
+                                  entry.action === 'date_changed' ? 'تغيير التاريخ' : entry.action;
+                    
+                    const oldAmount = entry.oldAmount !== undefined ? `${entry.oldAmount} OMR` : '';
+                    const newAmount = entry.newAmount !== undefined ? `${entry.newAmount} OMR` : 
+                                     entry.amount !== undefined ? `${entry.amount} OMR` : '';
+                    
+                    csvContent += `"${date}","${action}","${entry.category || ''}","${oldAmount}","${newAmount}","${entry.newCategory || ''}"\n`;
+                });
+                
+                // Create and download file
+                const dataBlob = new Blob([csvContent], {type: 'text/csv;charset=utf-8'});
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `مصاريف_${new Date().toISOString().split('T')[0]}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+            };
+            
+            
+            exportCsvBtn.addEventListener('click', exportCsvData);
+
+            // Add event listener for yearly table toggle
+            document.getElementById('yearly-header').addEventListener('click', toggleYearlyTable);
+
+            // Initial render
+            displayDate();
+            calculateRemainingDays();
+            renderExpenses();
+            updateYearlyExpenseTable();
+
+            // Register Service Worker
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('service-worker.js')
+                        .then(registration => {
+                            console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                        })
+                        .catch(error => {
+                            console.log('ServiceWorker registration failed: ', error);
+                        });
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>
